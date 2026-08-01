@@ -1,0 +1,57 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: lumorax-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lumorax
+      POSTGRES_PASSWORD: lumorax
+      POSTGRES_DB: lumorax
+    ports:
+      - "5432:5432"
+    volumes:
+      - lumorax_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lumorax"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ./apps/api
+    container_name: lumorax-api
+    restart: unless-stopped
+    env_file:
+      - ./apps/api/.env
+    environment:
+      DATABASE_URL: postgresql://lumorax:lumorax@postgres:5432/lumorax
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./apps/api:/app
+      - /app/node_modules
+
+  web:
+    build:
+      context: ./apps/web
+    container_name: lumorax-web
+    restart: unless-stopped
+    env_file:
+      - ./apps/web/.env
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    volumes:
+      - ./apps/web:/app
+      - /app/node_modules
+      - /app/.next
+
+volumes:
+  lumorax_pg_data:

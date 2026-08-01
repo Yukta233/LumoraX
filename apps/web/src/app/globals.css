@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  border-color: theme("colors.border");
+}
+
+body {
+  background-color: theme("colors.background");
+  color: theme("colors.foreground");
+}
+
+/* Small, deliberate scrollbar so it doesn't look like default-browser chrome
+   on an otherwise polished dashboard. */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background-color: theme("colors.border");
+  border-radius: 999px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}

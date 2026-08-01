@@ -1,0 +1,70 @@
+// LumoraX schema — phase 1
+// Keeping this deliberately narrow: Users, Documents, Sessions.
+// Document has a few nullable columns (folderId, tags) reserved for the
+// organization features coming right after this phase — not used yet.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum FileType {
+  PDF
+  DOCX
+  TXT
+}
+
+model User {
+  id            String   @id @default(uuid())
+  name          String
+  email         String   @unique
+  passwordHash  String
+  company       String?
+  avatarUrl     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  documents     Document[]
+  sessions      Session[]
+
+  @@map("users")
+}
+
+model Session {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // we never store the raw refresh token — just a hash of it, so a leaked DB
+  // dump alone can't be used to mint sessions
+  refreshTokenHash String
+  userAgent     String?
+  ipAddress     String?
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Document {
+  id            String   @id @default(uuid())
+  filename      String   // key/name as stored in S3
+  originalName  String   // name the user uploaded it with
+  size          Int      // bytes
+  fileType      FileType
+  s3Key         String
+  s3Url         String
+
+  uploadedById  String
+  uploadedBy    User     @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+
+  uploadedAt    DateTime @default(now())
+
+  @@index([uploadedById])
+  @@map("documents")
+}
